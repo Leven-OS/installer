@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <!-- No password on purpose: the helper works only on the live system, which has none -->
+  <action id="@PROJECT_ID@.installer">
+    <description>Install the system</description>
+    <description xml:lang="cs">Nainstalovat systém</description>
+    <message>The system will be installed on this computer.</message>
+    <message xml:lang="cs">Systém se nainstaluje do počítače.</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>yes</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/leven-installer/leven-installer-helper</annotate>
+  </action>
+</policyconfig>

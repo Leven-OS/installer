@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Install on this computer
+Name[cs]=Nainstalovat do počítače
+Comment=Install the system from the flash drive
+Comment[cs]=Nainstaluje systém z flashky
+Keywords=install;setup;disk;
+Keywords[cs]=instalace;nainstalovat;disk;
+Icon=calamares
+Exec=leven-installer
+Categories=Qt;System;
+StartupNotify=true
