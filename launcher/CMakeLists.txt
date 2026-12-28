@@ -1,0 +1,85 @@
+# SPDX-FileCopyrightText: 2026 Leven OS contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Starts the installation from Windows or another Linux. Built on its own, it is not part of Leven OS:
+# the pages come from the installer, the look from design, the rules about disks from the installer's helper
+cmake_minimum_required(VERSION 3.24)
+project(launcher VERSION 0.1.0 LANGUAGES C CXX)
+set(PORTABLE ON CACHE BOOL "Build without KDE Frameworks" FORCE)
+set(PLATFORM_CASTI "")
+include(../cmake/parts.cmake)
+parts(platform design)
+enable_testing()
+find_package(Qt6 6.8 REQUIRED COMPONENTS Network)
+
+# Where the signed offer to download the system is and whose signature to trust; empty = not published
+set(LEVEN_RELEASE_URL "" CACHE STRING "Address of the offer, its signature is next to it with .minisig")
+set(LEVEN_RELEASE_KEY "" CACHE STRING "Public minisign key")
+if(LEVEN_RELEASE_URL AND NOT LEVEN_RELEASE_URL MATCHES "^(https://|http://(localhost|127\\.0\\.0\\.1)[:/])")
+    message(FATAL_ERROR "LEVEN_RELEASE_URL must be https")
+endif()
+if(LEVEN_RELEASE_URL AND NOT LEVEN_RELEASE_KEY)
+    message(FATAL_ERROR "LEVEN_RELEASE_KEY is missing")
+endif()
+
+# Writing flash drives from Windows waits for a trial on a virtual Windows, this turns it on for that trial
+option(LEVEN_WINDOWS_STICKS "Let the Windows build write flash drives" OFF)
+
+# Rust helper, for Windows with -DRUST_TARGET=x86_64-pc-windows-gnu
+set(RUST_TARGET "" CACHE STRING "Rust target, empty = this computer")
+set(rust ${CMAKE_BINARY_DIR}/rust)
+set(helper leven-launcher-helper${CMAKE_EXECUTABLE_SUFFIX})
+file(GLOB sources CONFIGURE_DEPENDS helper/src/*.rs ../helper/src/*.rs)
+set(options --release --quiet --locked --manifest-path ${CMAKE_CURRENT_SOURCE_DIR}/helper/Cargo.toml --target-dir ${rust})
+if(LEVEN_WINDOWS_STICKS)
+    set(sticks LEVEN_WINDOWS_STICKS=1)
+endif()
+set(cargo ${CMAKE_COMMAND} -E env CARGO_TERM_COLOR=never ${CARGO})
+set(with_key ${CMAKE_COMMAND} -E env CARGO_TERM_COLOR=never LEVEN_RELEASE_KEY=${LEVEN_RELEASE_KEY} ${sticks} ${CARGO})
+if(RUST_TARGET)
+    set(target --target ${RUST_TARGET})
+endif()
+add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/${helper}
+    COMMAND ${with_key} build ${options} ${target}
+    COMMAND ${CMAKE_COMMAND} -E copy ${rust}/${RUST_TARGET}/release/${helper} ${CMAKE_BINARY_DIR}/${helper}
+    DEPENDS ${sources} helper/Cargo.toml helper/Cargo.lock ../helper/Cargo.toml COMMENT "Rust leven-launcher-helper" VERBATIM)
+add_custom_target(launcher-helper ALL DEPENDS ${CMAKE_BINARY_DIR}/${helper})
+if(NOT RUST_TARGET)
+    add_test(NAME launcher COMMAND ${cargo} test ${options})
+endif()
+
+set(shared Stage Welcome Steps Destination Summary Result)
+foreach(q ${shared})
+    list(APPEND shared_files ../qml/${q}.qml)
+    set_source_files_properties(../qml/${q}.qml PROPERTIES QT_RESOURCE_ALIAS qml/${q}.qml)
+endforeach()
+qt_add_executable(leven-launcher src/main.cpp src/launcher.cpp src/launcher.h)
+qt_add_qml_module(leven-launcher URI LauncherApp VERSION 1.0 RESOURCE_PREFIX / QML_FILES qml/Main.qml qml/FlashDrive.qml qml/Sticks.qml ${shared_files})
+target_compile_definitions(leven-launcher PRIVATE RELEASE_URL="${LEVEN_RELEASE_URL}")
+if(NOT WIN32 OR LEVEN_WINDOWS_STICKS)
+    target_compile_definitions(leven-launcher PRIVATE WRITES_STICKS)
+endif()
+target_link_libraries(leven-launcher PRIVATE design designplugin Qt6::Widgets Qt6::Quick Qt6::Network)
+translate(leven-launcher launcher)
+# The sentences of the shared pages
+qt_add_lrelease(TS_FILES ../translations/installer_cs.ts QM_FILES_OUTPUT_VARIABLE qm)
+set_source_files_properties(${qm} PROPERTIES QT_RESOURCE_ALIAS installer_cs.qm)
+qt_add_resources(leven-launcher translations_shared PREFIX /translations BASE ${CMAKE_CURRENT_BINARY_DIR} FILES ${qm})
+
+if(WIN32)
+    set_target_properties(leven-launcher PROPERTIES WIN32_EXECUTABLE ON)
+    if(EXISTS ${CMAKE_BINARY_DIR}/launcher.ico)
+        file(WRITE ${CMAKE_BINARY_DIR}/launcher.rc "1 ICON \"${CMAKE_BINARY_DIR}/launcher.ico\"\n")
+        enable_language(RC)
+        target_sources(leven-launcher PRIVATE ${CMAKE_BINARY_DIR}/launcher.rc)
+    endif()
+endif()
+install(TARGETS leven-launcher RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(PROGRAMS ${CMAKE_BINARY_DIR}/${helper} DESTINATION ${CMAKE_INSTALL_BINDIR})
+if(NOT WIN32)
+    install(DIRECTORY ${CMAKE_BINARY_DIR}/share/fonts DESTINATION ${CMAKE_INSTALL_DATADIR})
+    configure_file(packaging/launcher.desktop.in ${CMAKE_BINARY_DIR}/${PROJECT_ID}.launcher.desktop @ONLY)
+    install(FILES ${CMAKE_BINARY_DIR}/${PROJECT_ID}.launcher.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    configure_file(packaging/launcher.metainfo.xml.in ${CMAKE_BINARY_DIR}/${PROJECT_ID}.launcher.metainfo.xml @ONLY)
+    install(FILES ${CMAKE_BINARY_DIR}/${PROJECT_ID}.launcher.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+    install(FILES packaging/icon.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps RENAME ${PROJECT_ID}.launcher.svg)
+endif()

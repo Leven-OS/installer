@@ -1,0 +1,26 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Leven OS contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Run by greetd on the live system: full-screen setup in its own KWin, then the desktop
+export PATH="$PATH:@BIN@"
+D=$(mktemp -d) || exec leven-session
+export LEVEN_CHOICE="$D/choice"
+# The login screen sets these for a chosen session, greetd alone does not
+export XDG_SESSION_TYPE=wayland XDG_SESSION_DESKTOP=@PROJECT_ID@ XDG_CURRENT_DESKTOP=KDE
+# KWin takes the keyboard from the user's settings, start with the system one
+if [ -r /etc/default/keyboard ]; then
+    . /etc/default/keyboard
+    kwriteconfig6 --file kxkbrc --group Layout --key LayoutList "$XKBLAYOUT"
+    kwriteconfig6 --file kxkbrc --group Layout --key VariantList "$XKBVARIANT"
+    kwriteconfig6 --file kxkbrc --group Layout --key Use true
+fi
+kwin_wayland --no-lockscreen --no-global-shortcuts --no-kactivities --exit-with-session "leven-installer --setup"
+# A crash or a closed setup also ends on the desktop, the installer icon is there
+if [ -r "$LEVEN_CHOICE" ]; then
+    read -r _ language <"$LEVEN_CHOICE"
+    case $language in
+        *.UTF-8) export LANG="$language" LANGUAGE="${language%%_*}" ;;
+    esac
+fi
+rm -rf "$D"
+exec leven-session

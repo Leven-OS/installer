@@ -16,6 +16,11 @@ class Installer : public QObject
     // Languages the system is translated into: id, label
     Q_PROPERTY(QVariantList languages READ languages CONSTANT)
     Q_PROPERTY(QString language READ language CONSTANT)
+    // The launcher shows the same questions from a running Windows or Linux
+    Q_PROPERTY(bool fromFlashDrive READ fromFlashDrive CONSTANT)
+    // Full-screen setup after booting from the flash drive
+    Q_PROPERTY(bool startsInWizard READ startsInWizard CONSTANT)
+    Q_PROPERTY(bool largeText READ largeText CONSTANT)
     Q_PROPERTY(bool batteryPowered MEMBER m_onBattery NOTIFY powerChanged)
     Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(double ratio READ ratio NOTIFY progressed)
@@ -28,6 +33,13 @@ public:
     static QString language();
     // Texts load at startup, so the window restarts in the new language
     Q_INVOKABLE static void changeLanguage(const QString &id);
+    Q_INVOKABLE static void changeSize(bool larger, bool inWizard);
+    static bool fromFlashDrive() { return true; }
+    static bool startsInWizard();
+    static bool largeText();
+    // Leaves setup for the live desktop
+    Q_INVOKABLE static void tryOut();
+    Q_INVOKABLE static void turnOff();
     bool loaded() const { return m_loaded; }
     bool uefi() const { return m_uefi; }
     QString status() const { return m_status; }

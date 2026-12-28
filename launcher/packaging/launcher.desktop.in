@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install Leven OS
+Name[cs]=Nainstalovat Leven OS
+Comment=Check this computer and download Leven OS
+Comment[cs]=Zkontroluje počítač a stáhne Leven OS
+Icon=@PROJECT_ID@.launcher
+Exec=leven-launcher
+Categories=System;
+StartupNotify=true

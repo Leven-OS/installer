@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Leven OS contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Built by flatpak.sh, which puts the sources next to it
+id: org.levenos.launcher
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+sdk-extensions: [org.freedesktop.Sdk.Extension.rust-stable]
+command: leven-launcher
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # The download and the only folder it writes to
+  - --share=network
+  - --filesystem=xdg-download
+  # What is on the disks, for reading; the program has no access to the disks themselves
+  - --filesystem=/run/udev:ro
+  # Writing a flash drive: the system service asks for the password and opens that one drive
+  - --system-talk-name=org.freedesktop.UDisks2
+cleanup: [/include, /lib/cmake, '*.a']
+modules:
+  - name: launcher
+    buildsystem: cmake-ninja
+    subdir: installer/launcher
+    config-opts: [-DCMAKE_BUILD_TYPE=Release, -DPARTS=/run/build/launcher, OPTIONS]
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+      env:
+        CARGO_HOME: /run/build/launcher/cargo
+    sources:
+      - type: dir
+        path: sources

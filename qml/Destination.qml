@@ -54,7 +54,12 @@ Column {
             Explanation {
                 visible: !group.d.entire && !!group.d.windows && group.d.vacant === "low-spots"
                 headline: qsTr("Do you want to keep Windows?")
-                text: qsTr("Make room for the system first. In Windows open Disk Management, shrink drive C by at least %1 and start from the flash drive again.").arg(Installer.extent(43e9))
+                text: (Installer.fromFlashDrive ? qsTr("Make room for the system first. In Windows open Disk Management, shrink drive C by at least %1 and start from the flash drive again.") : qsTr("Make room for the system first. In Windows open Disk Management, shrink drive C by at least %1 and come back here.")).arg(Installer.extent(43e9))
+            }
+            Explanation {
+                visible: !group.d.entire && group.d.vacant === "differs-linux"
+                headline: qsTr("Do you want to keep %1?").arg(group.contentsSummary)
+                text: qsTr("There is already a Linux on this disk and it would stop starting. Use another disk for the system.")
             }
         }
     }

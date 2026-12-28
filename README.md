@@ -6,13 +6,16 @@ Installs Leven OS from a flash drive. Part of [Leven OS](https://github.com/Leve
 - Language and keyboard, destination, user, summary
 - Next to Windows, into free space, or the whole disk
 - Explains why a disk cannot be used
+- After booting from the flash drive asks whether to install or try the system first
 
 ## Layout
 | Folder | Contents |
 |---|---|
 | `qml/` | the steps of the installer |
 | `src/` | window logic |
-| `helper/` | Rust helper running as administrator: drives and installation |
+| `helper/` | Rust helper running as administrator: installation, and the rules what may go where |
+| `session/` | starts the setup before the desktop on the live system |
+| `launcher/` | program for Windows and other Linux systems: checks the computer, downloads the system and makes a flash drive, see its [README](launcher/README.md) |
 
 Translations are in `translations/` folders; texts in code are English.
 

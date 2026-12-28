@@ -69,8 +69,35 @@ pub fn description(d: &Value, uefi: bool) -> Option<Value> {
         "blank": on_disk(d).is_empty() && !is_complex && d["unknown"] != true, "fingerprint": fingerprint(d), "entire": entire, "vacant": vacant }))
 }
 
+/// Flash drives the installer may be written to. Only what the drive itself calls removable: an external disk
+/// with somebody's backups is not offered, and neither is a drive the running system uses
+pub fn sticks(lsblk: &Value, need: u64) -> Vec<Value> {
+    let ordinary = |v: &Value| v["mountpoints"].as_array().is_none_or(|m| m.iter().filter_map(|x| x.as_str()).all(|p| p.is_empty() || ["/media/", "/run/media/", "/mnt/"].iter().any(|z| p.starts_with(z))));
+    fn everything<'a>(v: &'a Value, out: &mut Vec<&'a Value>) { out.push(v); for o in v["children"].as_array().into_iter().flatten() { everything(o, out) } }
+    lsblk["blockdevices"].as_array().into_iter().flatten().filter_map(|d| {
+        if text(d, "type") != "disk" || !["usb", "mmc"].contains(&text(d, "tran")) || d["rm"].as_bool() != Some(true) || d["ro"].as_bool() == Some(true) || number(d, "size") < need.max(1) { return None }
+        let mut parts = vec![]; everything(d, &mut parts);
+        if !parts.iter().all(|v| ordinary(v)) { return None }
+        let names: Vec<&str> = parts.iter().map(|v| text(v, "label")).filter(|n| !n.is_empty()).collect();
+        Some(json!({ "id": text(d, "path"), "label": text(d, "model"), "extent": number(d, "size"), "names": names, "fingerprint": fingerprint(d) }))
+    }).collect()
+}
+
 /// Fingerprint to check before writing that the disk and partitions are unchanged
 fn fingerprint(d: &Value) -> String { format!("{}|{}|{}|{}|{}", number(d, "size"), text(d, "serial"), text(d, "wwn"), text(d, "ptuuid"), on_disk(d).len()) }
+
+/// Asked from a running system: the disks will not be mounted after the restart,
+/// and a disk without partitions was not read, so it must not be called empty
+pub fn before_restart(lsblk: &mut Value) {
+    fn unmount(v: &mut Value) {
+        v["mountpoints"] = json!([]);
+        for o in v["children"].as_array_mut().into_iter().flatten() { unmount(o) }
+    }
+    for d in lsblk["blockdevices"].as_array_mut().into_iter().flatten() {
+        unmount(d);
+        if d["children"].as_array().is_none_or(|c| c.is_empty()) { d["unknown"] = true.into() }
+    }
+}
 
 pub fn all_items(lsblk: &Value, uefi: bool) -> Vec<Value> { lsblk["blockdevices"].as_array().map(|v| v.iter().filter_map(|d| description(d, uefi)).collect()).unwrap_or_default() }
 
@@ -114,6 +141,16 @@ mod tests {
         assert!(description(&disk(json!({"name": "zram0"})), true).is_none());
     }
     #[test]
+    fn only_removable_drives_out_of_use_are_sticks() {
+        let stick = |add: Value| { let mut d = disk(json!({"name": "sdb", "path": "/dev/sdb", "tran": "usb", "rm": true, "size": 16 * GIB, "children": [{"type": "part", "label": "PHOTOS", "mountpoints": ["/run/media/jana/PHOTOS"]}]})); for (k, v) in add.as_object().unwrap() { d[k] = v.clone() } sticks(&json!({"blockdevices": [d]}), 4 * GIB) };
+        let s = stick(json!({}));
+        assert_eq!((s.len(), s[0]["names"][0].as_str()), (1, Some("PHOTOS")));
+        for wrong in [json!({"rm": false}), json!({"tran": "nvme"}), json!({"tran": "sata"}), json!({"ro": true}), json!({"size": 2 * GIB}), json!({"mountpoints": ["/"]}), json!({"mountpoints": ["[SWAP]"]}),
+            json!({"children": [{"type": "part", "children": [{"type": "crypt", "mountpoints": ["/home"]}]}]}), json!({"children": [{"type": "part", "mountpoints": ["/run/initramfs/live"]}]})] {
+            assert!(stick(wrong.clone()).is_empty(), "{wrong}");
+        }
+    }
+    #[test]
     fn reject_unsupported() {
         assert_eq!(description(&disk(json!({})), false).unwrap()["entire"], "bios");
         assert_eq!(description(&disk(json!({"size": 30 * GIB})), true).unwrap()["entire"], "too-small");
@@ -141,6 +178,15 @@ mod tests {
         // A finished install is an ordinary Linux and is not touched
         d["children"][2]["partlabel"] = json!("leven-system");
         assert_eq!(description(&d, true).unwrap()["vacant"], "differs-linux");
+    }
+    #[test]
+    fn running_system_does_not_count_as_in_use() {
+        let mut d = windows(300, "ntfs"); d["children"][1]["mountpoints"] = json!(["C:"]);
+        let mut all = json!({"blockdevices": [d, disk(json!({}))]});
+        assert_eq!(all_items(&all, true)[0]["entire"], "inUse-se");
+        before_restart(&mut all);
+        let p = all_items(&all, true);
+        assert_eq!((p[0]["entire"].as_str(), p[0]["vacant"].as_str(), p[1]["blank"].as_bool()), (Some(""), Some(""), Some(false)));
     }
     #[test]
     fn free_never_overlaps_partition() {

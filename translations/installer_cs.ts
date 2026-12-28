@@ -3,14 +3,27 @@
 <TS version="2.1" language="cs_CZ">
 <context><name>Main</name>
   <message><source>Install on this computer</source><translation>Nainstalovat do počítače</translation></message>
+</context>
+<context><name>Wizard</name>
   <message><source>Language and keyboard</source><translation>Jazyk a klávesnice</translation></message>
   <message><source>Where to install</source><translation>Kam nainstalovat</translation></message>
   <message><source>Who will use the computer</source><translation>Kdo bude počítač používat</translation></message>
   <message><source>Is everything right?</source><translation>Je všechno správně?</translation></message>
-  <message><source>Back</source><translation>Zpět</translation></message>
   <message><source>Continue</source><translation>Pokračovat</translation></message>
   <message><source>Erase the disk and install</source><translation>Smazat disk a nainstalovat</translation></message>
   <message><source>Install</source><translation>Nainstalovat</translation></message>
+</context>
+<context><name>Setup</name>
+  <message><source>Install on this computer</source><translation>Nainstalovat do počítače</translation></message>
+  <message><source>Turn off</source><translation>Vypnout</translation></message>
+  <message><source>The system is still running from the flash drive.</source><translation>Systém zatím běží z flashky.</translation></message>
+  <message><source>Install</source><translation>Nainstalovat</translation></message>
+  <message><source>Put it on this computer</source><translation>Uložit do tohoto počítače</translation></message>
+  <message><source>Try it first</source><translation>Vyzkoušet</translation></message>
+  <message><source>Nothing on the computer changes</source><translation>V počítači se nic nezmění</translation></message>
+</context>
+<context><name>Welcome</name>
+  <message><source>Welcome to Leven OS</source><translation>Vítejte v Leven OS</translation></message>
 </context>
 <context><name>LanguageAndKeyboard</name>
   <message><source>Language</source><translation>Jazyk</translation></message>
@@ -21,6 +34,9 @@
   <message><source>Type something here</source><translation>Něco sem napište</translation></message>
 </context>
 <context><name>Destination</name>
+  <message><source>Make room for the system first. In Windows open Disk Management, shrink drive C by at least %1 and come back here.</source><translation>Nejdřív systému udělejte místo. Ve Windows otevřete Správu disků, zmenšete disk C aspoň o %1 a vraťte se sem.</translation></message>
+  <message><source>Do you want to keep %1?</source><translation>Chcete si %1 nechat?</translation></message>
+  <message><source>There is already a Linux on this disk and it would stop starting. Use another disk for the system.</source><translation>Na tomhle disku už jeden Linux je a přestal by se spouštět. Použijte pro systém jiný disk.</translation></message>
   <message><source>The computer starts in the old way (without UEFI). The system can't be installed like this. UEFI is switched on in the computer's setup.</source><translation>Počítač se spouští postaru (bez UEFI). Takhle systém nainstalovat nejde. UEFI se zapíná v nastavení počítače.</translation></message>
   <message><source>The computer may be hiding it behind a setting called RAID, RST or VMD. Don't switch it if you have Windows here, it might stop starting. First look up instructions for your computer.</source><translation>Počítač ho možná schovává za nastavením jménem RAID, RST nebo VMD. Pokud tu máte Windows, nepřepínejte ho, mohly by přestat nabíhat. Nejdřív najděte návod pro svůj počítač.</translation></message>
   <message><source>This disk can't be used</source><translation>Tenhle disk použít nejde</translation></message>
@@ -101,5 +117,17 @@
   <message><source>Getting things ready. Don&#x27;t turn the computer off.</source><translation>Připravuje se počítač. Nevypínejte ho.</translation></message>
   <message><source>Restart</source><translation>Restartovat</translation></message>
   <message><source>Try again</source><translation>Zkusit znovu</translation></message>
+</context>
+<context><name>Stage</name>
+  <message><source>Accessibility</source><translation>Přístupnost</translation></message>
+  <message><source>Larger text</source><translation>Větší písmo</translation></message>
+  <message><source>Bigger letters and buttons</source><translation>Větší písmena a tlačítka</translation></message>
+  <message><source>Higher contrast</source><translation>Vyšší kontrast</translation></message>
+  <message><source>Solid background behind text</source><translation>Plné pozadí pod textem</translation></message>
+  <message><source>Language</source><translation>Jazyk</translation></message>
+</context>
+<context><name>Steps</name>
+  <message><source>Back</source><translation>Zpět</translation></message>
+  <message><source>Continue</source><translation>Pokračovat</translation></message>
 </context>
 </TS>
