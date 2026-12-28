@@ -29,7 +29,10 @@ fn verify(key: &str, offer: &str, signature: &str, now: u64) -> Result<Value, St
     let (version, file, sha256, size) = (t("version"), t("file"), t("sha256").to_ascii_lowercase(), v["size"].as_u64().unwrap_or(0));
     if !word(&version, ".-") || !word(&file, ".-_") || !file.ends_with(".iso") { return Err("offer".into()) }
     if sha256.len() != 64 || !sha256.chars().all(|c| c.is_ascii_hexdigit()) || !(1..64 << 30).contains(&size) { return Err("offer".into()) }
-    Ok(json!({ "version": version, "file": file, "sha256": sha256, "size": size }))
+    // Big images are published in pieces of this many bytes, named file.001 and on; 0 = one file
+    let part = v["part"].as_u64().unwrap_or(0);
+    if part != 0 && (part < 1 << 20 || size.div_ceil(part) > 999) { return Err("offer".into()) }
+    Ok(json!({ "version": version, "file": file, "sha256": sha256, "size": size, "part": part }))
 }
 
 #[cfg(test)]

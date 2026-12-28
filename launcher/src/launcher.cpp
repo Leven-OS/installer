@@ -203,27 +203,36 @@ void Launcher::checkExisting()
 
 void Launcher::receive()
 {
-    QNetworkRequest q(Offer.resolved(QUrl(file())));
-    if (m_part.size() > 0)
-        q.setRawHeader("Range", "bytes=" + QByteArray::number(m_part.size()) + '-');
+    QString name = file();
+    qint64 start = m_part.size(), end = qint64(total());
+    if (const qint64 part = m_offer[u"part"_s].toLongLong(); part > 0) {
+        const qint64 i = m_part.size() / part;
+        name += u".%1"_s.arg(i + 1, 3, 10, u'0');
+        start = m_part.size() % part;
+        end = qMin(end, (i + 1) * part);
+    }
+    QNetworkRequest q(Offer.resolved(QUrl(name)));
+    if (start > 0)
+        q.setRawHeader("Range", "bytes=" + QByteArray::number(start) + '-');
     m_reply = m_network.get(q);
     // The disk may be slower than the network
     m_reply->setReadBufferSize(16 << 20);
-    const auto take = [this, r = m_reply.data(), attempt = m_attempt] {
+    const auto take = [this, r = m_reply.data(), attempt = m_attempt, start, end] {
         if (attempt != m_attempt || m_status != "downloading"_L1)
             return;
         const int code = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         if (code != 200 && code != 206)
             return;
-        // The server ignored where to continue and sends everything again
-        if (code == 200 && m_part.size() > 0 && !r->property("begun").toBool()) {
-            m_part.resize(0);
-            m_part.seek(0);
-            m_hash.reset();
+        // The server ignored where to continue and sends the beginning again
+        if (code == 200 && !r->property("skip").isValid())
+            r->setProperty("skip", start);
+        QByteArray b = r->readAll();
+        const qint64 skip = qMin(r->property("skip").toLongLong(), qint64(b.size()));
+        if (skip > 0) {
+            b.remove(0, skip);
+            r->setProperty("skip", r->property("skip").toLongLong() - skip);
         }
-        r->setProperty("begun", true);
-        const QByteArray b = r->readAll();
-        if (m_part.size() + b.size() > total())
+        if (m_part.size() + b.size() > end)
             return fail(u"offer"_s);
         if (m_part.write(b) != b.size() || !m_part.flush())
             return fail(u"write"_s);
@@ -232,13 +241,15 @@ void Launcher::receive()
         Q_EMIT progressed();
     };
     connect(m_reply, &QNetworkReply::readyRead, this, take);
-    connect(m_reply, &QNetworkReply::finished, this, [this, take, r = m_reply.data(), attempt = m_attempt] {
+    connect(m_reply, &QNetworkReply::finished, this, [this, take, r = m_reply.data(), attempt = m_attempt, end] {
         r->deleteLater();
         take();
         if (attempt != m_attempt || m_status != "downloading"_L1)
             return;
-        if (r->error() != QNetworkReply::NoError || m_part.size() < total())
+        if (r->error() != QNetworkReply::NoError || m_part.size() < end)
             return fail(u"network"_s, true);
+        if (m_part.size() < total())
+            return receive();
         finish();
     });
 }

@@ -30,6 +30,8 @@ Nowhere yet: Leven OS isn't published, so a normal build only checks the compute
 ```json
 {"product":"leven-os","version":"26.12","architecture":"x86_64","file":"leven-26.12.iso","size":3509760000,"sha256":"…","expires":1800000000}
 ```
+With `"part": N` the image lies next to the offer in pieces of N bytes, `<file>.001`, `<file>.002` and on (GitHub takes at most 2 GiB a file). `size` and `sha256` stay those of the whole image.
+
 An offer that is changed, signed by somebody else or past `expires` (seconds since 1970) is refused before downloading. The image is compared with `size` and `sha256`; what does not match is removed.
 
 ## Build

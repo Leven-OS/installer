@@ -17,10 +17,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             f.seek(start)
             while piece := f.read(1 << 20):
                 cut = os.path.join(folder, "cut")
-                if path.endswith(".iso") and os.path.exists(cut) and sent >= int(open(cut).read()): os.remove(cut); return self.connection.close()
+                if ".iso" in path and os.path.exists(cut) and sent >= int(open(cut).read()): os.remove(cut); return self.connection.close()
                 try: self.wfile.write(piece)
                 except OSError: return
                 sent += len(piece)
-                if path.endswith(".iso") and os.path.exists(os.path.join(folder, "slow")): time.sleep(.15)
+                if ".iso" in path and os.path.exists(os.path.join(folder, "slow")): time.sleep(.15)
     def log_message(self, *a): print(self.path, self.headers.get("Range"), flush=True)
 http.server.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[2])), Handler).serve_forever()
