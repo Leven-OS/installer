@@ -21,8 +21,8 @@ Column {
     Group {
         first: true
         CardRow { character: summary.erases ? "warnings" : "disk"; label: summary.kde; description: summary.erases ? qsTr("Everything on this disk will be erased, including documents and photos. It can't be undone.") : summary.method === "entire" ? qsTr("The disk is empty, the system will use all of it.") : qsTr("The system will use %1 of free space. What is on the disk now stays.").arg(Installer.extent(summary.disk ? summary.disk.is_vacant : 0)) }
-        CardRow { character: "person"; label: summary.name; description: qsTr("Will sign in with the password you chose.") }
-        CardRow { character: "clock"; label: qsTr("It takes about 5 to 15 minutes"); description: qsTr("Plug a laptop into power.") }
+        CardRow { visible: summary.name !== ""; character: "person"; label: summary.name; description: qsTr("Will sign in with the password you chose.") }
+        CardRow { visible: Installer.fromFlashDrive; character: "clock"; label: qsTr("It takes about 5 to 15 minutes"); description: qsTr("Plug a laptop into power.") }
     }
     Group {
         visible: summary.erases || summary.key || Installer.batteryPowered

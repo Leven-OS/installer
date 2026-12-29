@@ -234,7 +234,7 @@ fn work(z: &Assignment, sourceRef: &str, newer: &mut Vec<String>, announce: &mut
     write(format!("{t}/etc/adjtime"), &format!("0.0 0 0\n0\n{}\n", if windows { "LOCAL" } else { "UTC" }))?;
     let v = |co: &[&str], input: Option<&str>| { let mut a = vec![t.as_str(), "/usr/bin/env", "PATH=/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL=C.UTF-8"]; a.extend_from_slice(co); launch_with("chroot", &a, input) };
     v(&["ln", "-sfn", &format!("/usr/share/zoneinfo/{}", z.timezone), "/etc/localtime"], None)?;
-    let _ = v(&["userdel", "trial"], None); let _ = v(&["groupdel", "trial"], None);
+    let _ = v(&["userdel", "leven"], None); let _ = v(&["groupdel", "leven"], None);
     let _ = v(&["systemctl", "disable", "leven-record.service"], None);
     // Remove the installer too; the image build adds the bootloader to its folder
     let _ = v(&["dpkg", "--purge", "leven-installer"], None);
@@ -255,7 +255,7 @@ fn work(z: &Assignment, sourceRef: &str, newer: &mut Vec<String>, announce: &mut
     for (a, c) in [(core.clone(), format!("{b}/1/vmlinuz")), (PathBuf::from(format!("{t}{initrd}")), format!("{b}/1/initrd"))] {
         let n = fs::copy(&a, &c).map_err(|e| format!("{c}: {e}"))?; if n < 1 << 20 { return Err(format!("{c} is suspiciously small")) }
     }
-    write(format!("{b}/1/label"), "První verze\n")?;
+    write(format!("{b}/1/label"), "First version\n")?;
     fs::copy(format!("{t}/usr/share/leven-updates/grub.cfg"), format!("{b}/grub/grub.cfg")).map_err(|e| format!("grub.cfg: {e}"))?;
     let (m, c) = (format!("{t}/usr/share/leven-updates/theme"), format!("{b}/grub/theme"));
     launch("cp", &["-rT", &m, &c])?;
