@@ -19,6 +19,15 @@ Translations are in `translations/` folders; texts in code are English.
 ## Depends on
 [design](https://github.com/Leven-OS/design) (elements and colours), [platform](https://github.com/Leven-OS/platform) (`services, language`).
 
+## Install
+Ubuntu 26.04. Download `leven-installer` from [Releases](https://github.com/Leven-OS/installer/releases) and `leven-design` from [design](https://github.com/Leven-OS/design/releases), then:
+
+```bash
+sudo apt install ./leven-design_*.deb ./leven-installer_*.deb
+```
+
+Flatpak: no: it writes to disks. The installer for another computer (`launcher/`) does have a Flatpak.
+
 ## Build and test
 Ubuntu 26.04 with Qt 6 and KF6.
 
