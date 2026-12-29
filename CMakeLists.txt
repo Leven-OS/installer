@@ -24,10 +24,14 @@ add_custom_command(OUTPUT ${goal}
 add_custom_target(installer-helper ALL DEPENDS ${goal})
 add_test(NAME installer COMMAND ${cargo} test ${options})
 install(PROGRAMS ${goal} DESTINATION lib/leven-installer)
+# Run by greetd on the live system: setup first, then the desktop
+set(BIN ${KDE_INSTALL_FULL_BINDIR})
+configure_file(session/leven-setup-session.in ${CMAKE_CURRENT_BINARY_DIR}/leven-setup-session @ONLY)
+install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/leven-setup-session DESTINATION lib/leven-installer)
 configure_file(installer.policy.in ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_ID}.installer.policy @ONLY)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_ID}.installer.policy DESTINATION share/polkit-1/actions)
 
 apps(installer InstallerApp
     FILES src/main.cpp src/installer.cpp src/installer.h
-    QML qml/Main.qml qml/LanguageAndKeyboard.qml qml/Destination.qml qml/Who.qml qml/Summary.qml qml/Progress.qml
-    LIBRARIES services language)
+    QML qml/Main.qml qml/Setup.qml qml/Stage.qml qml/Welcome.qml qml/Wizard.qml qml/Steps.qml qml/Result.qml qml/LanguageAndKeyboard.qml qml/Destination.qml qml/Who.qml qml/Summary.qml qml/Progress.qml
+    LIBRARIES services language KF6::ConfigCore)

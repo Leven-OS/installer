@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "installer.h"
 #include "bus.h"
+#include <KConfigGroup>
+#include <KSharedConfig>
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -12,6 +14,7 @@
 #include <QLocale>
 #include <grp.h>
 #include <pwd.h>
+#include <unistd.h>
 using namespace Qt::StringLiterals;
 
 static const Bus::Goal UPower{u"org.freedesktop.UPower"_s, u"/org/freedesktop/UPower"_s, u"org.freedesktop.UPower"_s};
@@ -46,25 +49,83 @@ QProcess *Installer::helper(const QString &co)
 
 QVariantList Installer::languages()
 {
-    return {QVariantMap{{u"id"_s, u"cs_CZ"_s}, {u"label"_s, u"Čeština"_s}}, QVariantMap{{u"id"_s, u"en_US"_s}, {u"label"_s, u"English"_s}}};
+    return {QVariantMap{{u"id"_s, u"en_US"_s}, {u"label"_s, u"English"_s}}, QVariantMap{{u"id"_s, u"cs_CZ"_s}, {u"label"_s, u"Čeština"_s}}};
 }
 
 QString Installer::language() { return QLocale().language() == QLocale::Czech ? u"cs_CZ"_s : u"en_US"_s; }
 
+// Texts and scale load at startup, so the same process starts again
+static void startAgain(bool inWizard)
+{
+    QStringList arguments = QCoreApplication::arguments();
+    arguments.removeAll(u"--install"_s);
+    if (inWizard)
+        arguments << u"--install"_s;
+    QList<QByteArray> bytes;
+    for (const auto &a : std::as_const(arguments))
+        bytes << a.toLocal8Bit();
+    std::vector<char *> argv;
+    for (auto &b : bytes)
+        argv.push_back(b.data());
+    argv.push_back(nullptr);
+    // Not /proc/self/exe, the process would be renamed to "exe"
+    execv(QFile::encodeName(QCoreApplication::applicationFilePath()).constData(), argv.data());
+    qWarning("installer: restart failed");
+}
+
+// A language brings its keyboard, unless the person picked another one
+static void matchKeyboard(const QString &language)
+{
+    auto layout = KSharedConfig::openConfig(u"kxkbrc"_s, KConfig::NoGlobals)->group(u"Layout"_s);
+    const QString current = layout.readEntry("LayoutList"), wanted = language == "cs_CZ"_L1 ? u"cz"_s : u"us"_s;
+    if (current == wanted || (!current.isEmpty() && current != "us"_L1 && current != "cz"_L1))
+        return;
+    layout.writeEntry("LayoutList", wanted, KConfig::Notify);
+    layout.writeEntry("VariantList", QString(), KConfig::Notify);
+    layout.writeEntry("Use", true, KConfig::Notify);
+    layout.sync();
+    QDBusConnection::sessionBus().send(QDBusMessage::createSignal(u"/Layouts"_s, u"org.kde.keyboard"_s, u"reloadConfig"_s));
+}
+
 void Installer::changeLanguage(const QString &id)
 {
-    QProcess p;
-    p.setProgram(QCoreApplication::applicationFilePath());
-    auto desktop = QProcessEnvironment::systemEnvironment();
-    for (const auto &differs : desktop.keys())
-        if (differs.startsWith("LC_"_L1))
-            desktop.remove(differs);
-    desktop.insert(u"LANG"_s, id + u".UTF-8"_s);
-    desktop.insert(u"LANGUAGE"_s, id.section(u'_', 0, 0));
-    p.setProcessEnvironment(desktop);
-    if (p.startDetached())
-        QCoreApplication::quit();
+    matchKeyboard(id);
+    for (const auto &name : QProcessEnvironment::systemEnvironment().keys())
+        if (name.startsWith("LC_"_L1))
+            qunsetenv(name.toLatin1());
+    qputenv("LANG", (id + u".UTF-8"_s).toUtf8());
+    qputenv("LANGUAGE", id.section(u'_', 0, 0).toUtf8());
+    startAgain(false);
 }
+
+bool Installer::startsInWizard() { return QCoreApplication::arguments().contains(u"--install"_s); }
+bool Installer::largeText() { return qEnvironmentVariableIsSet("QT_SCALE_FACTOR"); }
+
+void Installer::changeSize(bool larger, bool inWizard)
+{
+    if (larger)
+        qputenv("QT_SCALE_FACTOR", "1.25");
+    else
+        qunsetenv("QT_SCALE_FACTOR");
+    startAgain(inWizard);
+}
+
+void Installer::tryOut()
+{
+    // The session script reads the choice and starts the desktop in this language
+    if (QFile f(qEnvironmentVariable("LEVEN_CHOICE")); !f.fileName().isEmpty() && f.open(QIODevice::WriteOnly))
+        f.write("try " + language().toLatin1() + ".UTF-8\n");
+    QCoreApplication::quit();
+}
+
+static void logind(const QString &action)
+{
+    auto m = QDBusMessage::createMethodCall(u"org.freedesktop.login1"_s, u"/org/freedesktop/login1"_s, u"org.freedesktop.login1.Manager"_s, action);
+    m << true;
+    QDBusConnection::systemBus().asyncCall(m);
+}
+
+void Installer::turnOff() { logind(u"PowerOff"_s); }
 
 void Installer::load()
 {
@@ -143,12 +204,7 @@ void Installer::backToRequest()
     load();
 }
 
-void Installer::reboot()
-{
-    auto m = QDBusMessage::createMethodCall(u"org.freedesktop.login1"_s, u"/org/freedesktop/login1"_s, u"org.freedesktop.login1.Manager"_s, u"Reboot"_s);
-    m << true;
-    QDBusConnection::systemBus().asyncCall(m);
-}
+void Installer::reboot() { logind(u"Reboot"_s); }
 
 QString Installer::account(const QString &name)
 {

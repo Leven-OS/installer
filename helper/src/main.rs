@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Leven OS contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Installer helper, runs as root on the live system: disky lists, nainstaluj reads JSON
-mod drives;
 mod installation;
+use leven_installer_rules::drives;
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 

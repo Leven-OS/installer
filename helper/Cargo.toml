@@ -4,6 +4,15 @@ version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 
+# The rules alone, also used by the launcher in Windows and other Linux systems
+[lib]
+name = "leven_installer_rules"
+path = "src/rules.rs"
+
+[[bin]]
+name = "leven-installer-helper"
+path = "src/main.rs"
+
 [dependencies]
 serde_json = "1"
 
