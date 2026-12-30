@@ -11,7 +11,7 @@ Build-Depends: debhelper-compat (= 13), libicu-dev, git, ca-certificates, cmake,
 
 Package: leven-installer
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, leven-design (>= 26.12), leven-updates (>= 26.12.7), qml6-module-qtquick, qml6-module-qtqml, qml6-module-qtcore, qml6-module-qtquick-effects, qml6-module-qtquick-shapes, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-controls, btrfs-progs, dosfstools, dracut, e2fsprogs, efibootmgr, fdisk, grub-common, parted, pkexec, kwin-wayland, libkf6config-bin
+Depends: ${shlibs:Depends}, ${misc:Depends}, leven-design (>= 26.12), leven-updates (>= 26.12.8), qml6-module-qtquick, qml6-module-qtqml, qml6-module-qtcore, qml6-module-qtquick-effects, qml6-module-qtquick-shapes, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-controls, btrfs-progs, dosfstools, dracut, e2fsprogs, efibootmgr, fdisk, grub-common, parted, pkexec, kwin-wayland, libkf6config-bin
 Description: System installation from a USB stick
  Belongs only to the live system, it is not installed on the computer. Has its
  own interface and drive handling, and does not touch other drives.
